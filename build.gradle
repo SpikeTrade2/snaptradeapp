@@ -1,0 +1,202 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+    id 'com.google.protobuf' version '0.9.4'
+    id 'org.beryx.jlink' version '2.26.0'
+}
+
+group = 'com.spiketrade'
+version = '1.0.0'
+sourceCompatibility = '19'
+targetCompatibility = '19'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // SparkJava web framework (for REST API)
+    implementation 'com.sparkjava:spark-core:2.9.4'
+    
+    // gRPC and Protocol Buffers
+    implementation 'io.grpc:grpc-netty-shaded:1.60.0'
+    implementation 'io.grpc:grpc-protobuf:1.60.0'
+    implementation 'io.grpc:grpc-stub:1.60.0'
+    implementation 'com.google.protobuf:protobuf-java:3.25.1'
+    
+    // JavaFX Charts
+    implementation 'org.controlsfx:controlsfx:11.1.2'
+    
+    // JSON handling
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.16.0'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.16.0'
+    
+    // Logging
+    implementation 'org.slf4j:slf4j-api:2.0.9'
+    implementation 'ch.qos.logback:logback-classic:1.4.14'
+    
+    // Email notifications (JavaMail)
+    implementation 'com.sun.mail:javax.mail:1.6.2'
+    
+    // SMS notifications (Twilio)
+    implementation 'com.twilio.sdk:twilio:9.14.1'
+    
+    // Annotations for gRPC
+    compileOnly 'org.apache.tomcat:annotations-api:6.0.53'
+    
+    // Google Guava for RateLimiter
+    implementation 'com.google.guava:guava:31.1-jre'
+    
+    // Database dependencies
+    implementation 'org.postgresql:postgresql:42.7.0'
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    
+    // Monocle for headless JavaFX (Replit/CI environments)
+    implementation 'org.testfx:openjfx-monocle:jdk-12.0.1+2'
+}
+
+javafx {
+    version = '19'
+    modules = [ 'javafx.controls', 'javafx.fxml', 'javafx.graphics', 'javafx.swing' ]
+}
+
+application {
+    mainClass = 'com.spiketrade.SpikeTradeMain'
+    applicationDefaultJvmArgs = [
+        '--add-modules', 'javafx.controls,javafx.fxml,javafx.graphics,javafx.swing'
+    ]
+}
+
+protobuf {
+    protoc {
+        artifact = 'com.google.protobuf:protoc:3.25.1'
+    }
+    plugins {
+        grpc {
+            artifact = 'io.grpc:protoc-gen-grpc-java:1.60.0'
+        }
+    }
+    generateProtoTasks {
+        all()*.plugins {
+            grpc {}
+        }
+    }
+}
+
+sourceSets {
+    main {
+        proto {
+            srcDir 'src/main/proto'
+        }
+        java {
+            srcDirs 'build/generated/source/proto/main/java'
+            srcDirs 'build/generated/source/proto/main/grpc'
+        }
+    }
+}
+
+tasks.named('run') {
+    standardInput = System.in
+    
+    def jvmArgsList = [
+        '--add-modules', 'javafx.controls,javafx.fxml,javafx.graphics,javafx.swing',
+        '--add-exports', 'javafx.graphics/com.sun.glass.ui=ALL-UNNAMED'
+    ]
+    
+    if (org.gradle.internal.os.OperatingSystem.current().isLinux()) {
+        // Check if running in Replit environment (no real display server)
+        def isReplit = System.getenv('REPL_ID') != null
+        
+        if (isReplit) {
+            // Use Monocle headless mode for Replit environment
+            // Note: JavaFX GUI has glibc compatibility issues in this environment
+            // Backend gRPC server works correctly
+            jvmArgsList.addAll([
+                '-Dglass.platform=Monocle',
+                '-Dmonocle.platform=Headless',
+                '-Dprism.order=sw',
+                '-Dprism.text=t2k',
+                '-Djava.awt.headless=true',
+                '-Dprism.fontdir=/usr/share/fonts/truetype/dejavu',
+                '-Dfreetype.fontdir=/usr/share/fonts/truetype/dejavu'
+            ])
+            environment 'FONTCONFIG_PATH', '/etc/fonts'
+        } else {
+            jvmArgsList.addAll([
+                '-Dprism.order=sw',
+                '-Dprism.verbose=true',
+                '-Dglass.platform=gtk',
+                '-Djavafx.verbose=true'
+            ])
+            environment 'DISPLAY', ':0'
+        }
+    }
+    
+    jvmArgs = jvmArgsList
+}
+
+tasks.named('processResources') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    
+    from('public') {
+        into 'public'
+    }
+}
+
+task runWeb(type: JavaExec) {
+    description = 'Run the SpikeTrade web server'
+    group = 'application'
+    
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.spiketrade.web.WebMain'
+    
+    environment 'PORT', '5000'
+    
+    standardInput = System.in
+}
+
+task printClasspath {
+    doLast {
+        println sourceSets.main.runtimeClasspath.asPath
+    }
+}
+
+// Fix the installDist task to properly include JavaFX
+tasks.named('installDist') {
+    doLast {
+        // Copy JavaFX native libraries
+        def javafxLibs = configurations.runtimeClasspath
+            .filter { it.name.contains('javafx') }
+        
+        javafxLibs.each { lib ->
+            copy {
+                from lib
+                into "$destinationDir/lib"
+            }
+        }
+    }
+}
+
+// Customize start scripts to add JavaFX module path
+tasks.named('startScripts') {
+    doLast {
+        def windowsScriptFile = file(getWindowsScript())
+        def unixScriptFile = file(getUnixScript())
+        
+        def javaFxArgs = '--module-path "%APP_HOME%\\lib" --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.swing'
+        
+        // Fix Windows script
+        windowsScriptFile.text = windowsScriptFile.text.replace(
+            '"%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS%',
+            '"%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% ' + javaFxArgs
+        )
+        
+        // Fix Unix script  
+        def unixJavaFxArgs = '--module-path "$APP_HOME/lib" --add-modules javafx.controls,javafx.fxml,javafx.graphics,javafx.swing'
+        unixScriptFile.text = unixScriptFile.text.replace(
+            'exec "$JAVACMD" "$@"',
+            'exec "$JAVACMD" ' + unixJavaFxArgs + ' "$@"'
+        )
+    }
+}

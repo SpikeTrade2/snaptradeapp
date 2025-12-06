@@ -1,0 +1,68 @@
+{
+  "price_roc" : {
+    "totalSignals" : 113,
+    "winningTrades" : 65,
+    "actualWinRate" : 0.5752212389380531,
+    "calibratedWeight" : 0.5752212389380531
+  },
+  "vwap" : {
+    "totalSignals" : 29,
+    "winningTrades" : 16,
+    "actualWinRate" : 0.5517241379310345,
+    "calibratedWeight" : 0.5517241379310345
+  },
+  "volume_spike" : {
+    "totalSignals" : 1215,
+    "winningTrades" : 540,
+    "actualWinRate" : 0.4444444444444444,
+    "calibratedWeight" : 0.4444444444444444
+  },
+  "rsi_oversold" : {
+    "totalSignals" : 257,
+    "winningTrades" : 131,
+    "actualWinRate" : 0.5097276264591439,
+    "calibratedWeight" : 0.5097276264591439
+  },
+  "rvol_high" : {
+    "totalSignals" : 2092,
+    "winningTrades" : 901,
+    "actualWinRate" : 0.4306883365200765,
+    "calibratedWeight" : 0.4306883365200765
+  },
+  "ema_downtrend" : {
+    "totalSignals" : 2384,
+    "winningTrades" : 1116,
+    "actualWinRate" : 0.46812080536912754,
+    "calibratedWeight" : 0.46812080536912754
+  },
+  "bollinger" : {
+    "totalSignals" : 32,
+    "winningTrades" : 13,
+    "actualWinRate" : 0.40625,
+    "calibratedWeight" : 0.40625
+  },
+  "stoch_oversold" : {
+    "totalSignals" : 1479,
+    "winningTrades" : 696,
+    "actualWinRate" : 0.47058823529411764,
+    "calibratedWeight" : 0.47058823529411764
+  },
+  "obv_roc" : {
+    "totalSignals" : 1231,
+    "winningTrades" : 593,
+    "actualWinRate" : 0.48172217709179527,
+    "calibratedWeight" : 0.48172217709179527
+  },
+  "mfi" : {
+    "totalSignals" : 70,
+    "winningTrades" : 28,
+    "actualWinRate" : 0.4,
+    "calibratedWeight" : 0.4
+  },
+  "spike_quality" : {
+    "totalSignals" : 2574,
+    "winningTrades" : 1220,
+    "actualWinRate" : 0.473970473970474,
+    "calibratedWeight" : 0.473970473970474
+  }
+}
